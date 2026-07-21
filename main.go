@@ -2,6 +2,9 @@ package main
 
 import (
 	"database/sql"
+
+	_ "github.com/jackc/pgx/v5/stdlib"
+
 	"log"
 	"os"
 
@@ -24,7 +27,7 @@ func main() {
 	r := chi.NewRouter()
 	r.Use(middleware.Logger)
 	r.Get("/", func(w http.ResponseWriter, r *http.Request) {
-		indexHandler(w, db)
+		indexHandler(w)
 	})
 
 	// Get listening port from environment variables
@@ -41,8 +44,10 @@ func main() {
 		log.Fatal(err)
 	}
 
+	defer db.Close()
+
 }
 
-func indexHandler(w http.ResponseWriter, db *sql.DB) {
+func indexHandler(w http.ResponseWriter) {
 	w.Write([]byte("Main Page"))
 }

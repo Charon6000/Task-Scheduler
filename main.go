@@ -1,9 +1,14 @@
 package main
 
 import (
+	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"log/slog"
+	"os/signal"
+	"syscall"
+	"time"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
 
@@ -33,7 +38,7 @@ func main() {
 		logger.Error("Failed to connect to database", slog.Any("error", err))
 		os.Exit(1)
 	} else {
-		logger.Info("Connected to database")
+		logger.Info("Connected to database", slog.Any("db", db))
 	}
 
 	// Creates server router with "chi"
@@ -56,13 +61,44 @@ func main() {
 	}
 	addr := ":" + port
 
-	// Listen on gotten port
-	logger.Info(fmt.Sprintf("Listening on port %s", port))
-	err = http.ListenAndServe(addr, r)
-	if err != nil {
-		logger.Error("Failed to start server", slog.Any("error", err))
+	// Creating server
+	server := &http.Server{
+		Addr:    addr,
+		Handler: r,
+	}
+
+	// Context listening for shutdown
+	ctx, stop := signal.NotifyContext(
+		context.Background(),
+		syscall.SIGINT,
+		syscall.SIGTERM,
+	)
+	defer stop()
+
+	// Listen on gotten port in goroutine
+	go func() {
+		logger.Info(fmt.Sprintf("Listening on port %s", port))
+		if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			logger.Error("Failed to start server", slog.Any("error", err))
+		}
+	}()
+
+	// Stop program after ctrl + c
+	<-ctx.Done()
+
+	logger.Info("Shuting down the program...")
+
+	// 30 secs for shutdown
+	shutdownCtx, cancel := context.WithTimeout(
+		context.Background(),
+		30*time.Second,
+	)
+	defer cancel()
+
+	if err := server.Shutdown(shutdownCtx); err != nil {
+		logger.Error("Failed to shutdown server", slog.Any("error", err))
 	} else {
-		logger.Info("Server started")
+		logger.Info("Server stopped")
 	}
 
 	defer db.Close()

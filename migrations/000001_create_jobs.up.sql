@@ -1,5 +1,5 @@
 CREATE TABLE jobs (
-    id UUID PRIMARY KEY,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name TEXT NOT NULL,
     url TEXT NOT NULL,
     method TEXT NOT NULL,

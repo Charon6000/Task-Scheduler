@@ -12,6 +12,6 @@ type Job struct {
 	RetryLimit int       `json:"retry_limit"`
 	Timeout    int       `json:"timeout"`
 	NextRun    time.Time `json:"next_run"`
-	CreatedAt  time.Time `json:"next_run"`
-	UpdatedAt  time.Time `json:"next_run"`
+	CreatedAt  time.Time `json:"created_at"`
+	UpdatedAt  time.Time `json:"updated_at"`
 }

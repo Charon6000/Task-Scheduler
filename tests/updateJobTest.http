@@ -1,0 +1,13 @@
+PATCH http://localhost:8080/jobs/162546bb-0f82-4106-8e8f-0b9d558cbeb3
+Content-Type: application/json
+
+{
+    "name": "Updated Google Health",
+    "url": "https://google.com",
+    "method": "GET",
+    "cron": "*/5 * * * *",
+    "status": "ACTIVE",
+    "retry_limit": 5,
+    "timeout": 10,
+    "next_run": "2026-01-03T19:00:00Z"
+}

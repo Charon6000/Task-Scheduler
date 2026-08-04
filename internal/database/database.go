@@ -82,3 +82,75 @@ func GetJobsCount(db *sql.DB, logger *slog.Logger) int {
 	logger.Info("Jobs:", slog.Any("count", count))
 	return count
 }
+
+// getting the job that should be done right now
+func GetDueJobs(db *sql.DB) (*sql.Rows, error) {
+	query := `
+	SELECT 
+	id, name, url, method, cron, status, retry_limit, timeout, next_run, created_at, updated_at 
+	FROM jobs
+	WHERE next_run <= NOW()
+	`
+	return db.Query(query)
+}
+
+// updating specific job
+func UpdateJob(db *sql.DB, job *model.Job) error {
+	query := `
+	UPDATE jobs
+	SET 
+		name = $2,
+		url = $3,
+		method = $4,
+		cron = $5,
+		status = $6,
+		retry_limit = $7,
+		timeout = $8,
+		next_run = $9,
+		updated_at = NOW()
+	WHERE id = $1
+	`
+
+	result, err := db.Exec(query,
+		job.ID,
+		job.Name,
+		job.URL,
+		job.Method,
+		job.Cron,
+		job.Status,
+		job.RetryLimit,
+		job.Timeout,
+		job.NextRun,
+	)
+
+	if err != nil {
+		return err
+	}
+
+	rows, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+
+	if rows == 0 {
+		return sql.ErrNoRows
+	}
+
+	return nil
+}
+
+func DeleteJob() {
+	// pass
+}
+
+func UpdateNextJobRun() {
+	// pass
+}
+
+func CreateJobRun() {
+	// pass
+}
+
+func ListJobRuns() {
+	// pass
+}

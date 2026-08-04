@@ -54,8 +54,14 @@ func main() {
 		handler.IndexHandler(w)
 	})
 
+	// see specific job
 	r.Get("/jobs/{id}", func(w http.ResponseWriter, r *http.Request) {
 		handler.GetJobHandler(w, db, logger, r)
+	})
+
+	// change specific job
+	r.Patch("/jobs/{id}", func(w http.ResponseWriter, r *http.Request) {
+		handler.UpdateJobHandler(w, db, logger, r)
 	})
 
 	// ---------------------------------TEMPORARY_START------------------------------------------------
@@ -65,6 +71,12 @@ func main() {
 		handler.ListjobsHandler(w, db, logger)
 	})
 
+	// see job to run
+	r.Get("/duejobs", func(w http.ResponseWriter, r *http.Request) {
+		handler.GetDueJobsHandler(w, db, logger)
+	})
+
+	// create a new job
 	r.Post("/createjob", func(w http.ResponseWriter, r *http.Request) {
 		handler.CreateJobHandler(w, db, logger, r)
 	})

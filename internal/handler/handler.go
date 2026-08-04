@@ -1,1 +1,73 @@
 package handler
+
+import (
+	"database/sql"
+	"encoding/json"
+	"fmt"
+	"log/slog"
+	"net/http"
+
+	"github.com/Charon6000/Task-Scheduler-API.git/internal/database"
+	"github.com/Charon6000/Task-Scheduler-API.git/internal/model"
+)
+
+func IndexHandler(w http.ResponseWriter) {
+	fmt.Fprintf(w, "Main Page")
+}
+
+func ListjobsHandler(w http.ResponseWriter, db *sql.DB, logger *slog.Logger) {
+	fmt.Fprintf(w, "Jobs %d:", database.GetJobsCount(db, logger))
+
+	// get list of the jobs
+	rows, err := database.ListJobs(db)
+	if err != nil {
+		logger.Error("Failed to get jobs from database.", slog.Any("err", err))
+		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		return
+	}
+
+	fmt.Fprintf(w, "\n Name\tURL\tRetry Limit\tNext Run")
+
+	// scan and show each job
+	for rows.Next() {
+		var job model.Job
+		err := rows.Scan(
+			&job.ID,
+			&job.Name,
+			&job.URL,
+			&job.Method,
+			&job.Cron,
+			&job.Status,
+			&job.RetryLimit,
+			&job.Timeout,
+			&job.NextRun,
+			&job.CreatedAt,
+			&job.UpdatedAt)
+
+		if err != nil {
+			logger.Error("Error while getting rows from database:", slog.Any("err", err))
+			break
+		}
+
+		fmt.Fprintf(w, "\n %s\t%s\t%d\t%s", job.Name, job.URL, job.RetryLimit, job.NextRun)
+	}
+}
+
+func CreateJobHandler(w http.ResponseWriter, db *sql.DB, logger *slog.Logger, r *http.Request) {
+	var request model.Job
+	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+		http.Error(w, "Invalid JSON", http.StatusBadRequest)
+		logger.Error("Failed to decode json.", slog.Any("err", err))
+		return
+	}
+
+	err := database.CreateJob(db, &request)
+	if err != nil {
+		http.Error(w, "Internal server error.", http.StatusInternalServerError)
+		logger.Error("Failed to create a job.", slog.Any("err", err))
+		return
+	}
+
+	logger.Info("Successfully created a job!")
+	w.Write([]byte("Successfully created a job!"))
+}

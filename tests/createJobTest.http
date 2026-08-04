@@ -2,12 +2,12 @@ POST http://localhost:8080/createjob
 Content-Type: application/json
 
 {
-  "name": "Google Health",
-  "url": "https://google.com",
+  "name": "Test5",
+  "url": "https://youtube.com",
   "method": "GET",
   "cron": "*/1 * * * *",
   "status": "ACTIVE",
   "retry_limit": 3,
   "timeout": 5,
-  "next_run": "2026-08-03T18:00:00Z"
+  "next_run": "2023-01-03T18:00:00Z"
 }

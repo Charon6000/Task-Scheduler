@@ -64,6 +64,11 @@ func main() {
 		handler.UpdateJobHandler(w, db, logger, r)
 	})
 
+	// delete specific job
+	r.Delete("/jobs/{id}", func(w http.ResponseWriter, r *http.Request) {
+		handler.DeleteJobHandler(w, db, logger, r)
+	})
+
 	// ---------------------------------TEMPORARY_START------------------------------------------------
 
 	// Subside for jobs listing developement

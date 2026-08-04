@@ -170,3 +170,18 @@ func UpdateJobHandler(w http.ResponseWriter, db *sql.DB, logger *slog.Logger, r 
 	logger.Info("Successfully updated a job!")
 	fmt.Fprintf(w, "Successfully updated a job!")
 }
+
+// delete "/jobs/{id}"
+func DeleteJobHandler(w http.ResponseWriter, db *sql.DB, logger *slog.Logger, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	err := database.DeleteJob(db, id)
+
+	if err != nil {
+		http.Error(w, "Internal server error.", http.StatusInternalServerError)
+		logger.Error("Failed to delete the job.", slog.Any("err", err))
+		return
+	}
+
+	logger.Info(fmt.Sprintf("Successfully deleted job: %s", id))
+	w.WriteHeader(http.StatusNoContent)
+}

@@ -94,7 +94,7 @@ func GetDueJobs(db *sql.DB) (*sql.Rows, error) {
 	return db.Query(query)
 }
 
-// updating specific job
+// updating specific job with specific id
 func UpdateJob(db *sql.DB, job *model.Job) error {
 	query := `
 	UPDATE jobs
@@ -139,8 +139,15 @@ func UpdateJob(db *sql.DB, job *model.Job) error {
 	return nil
 }
 
-func DeleteJob() {
-	// pass
+// deleting job with specific id
+func DeleteJob(db *sql.DB, id string) error {
+	query := `
+	DELETE 
+	FROM jobs
+	WHERE id = $1
+	`
+	_, err := db.Exec(query, id)
+	return err
 }
 
 func UpdateNextJobRun() {

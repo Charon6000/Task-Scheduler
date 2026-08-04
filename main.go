@@ -54,10 +54,14 @@ func main() {
 		handler.IndexHandler(w)
 	})
 
+	r.Get("/jobs/{id}", func(w http.ResponseWriter, r *http.Request) {
+		handler.GetJobHandler(w, db, logger, r)
+	})
+
 	// ---------------------------------TEMPORARY_START------------------------------------------------
 
 	// Subside for jobs listing developement
-	r.Get("/listjobs", func(w http.ResponseWriter, r *http.Request) {
+	r.Get("/jobs", func(w http.ResponseWriter, r *http.Request) {
 		handler.ListjobsHandler(w, db, logger)
 	})
 

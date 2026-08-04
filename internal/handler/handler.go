@@ -9,12 +9,15 @@ import (
 
 	"github.com/Charon6000/Task-Scheduler-API.git/internal/database"
 	"github.com/Charon6000/Task-Scheduler-API.git/internal/model"
+	"github.com/go-chi/chi/v5"
 )
 
+// "/"
 func IndexHandler(w http.ResponseWriter) {
 	fmt.Fprintf(w, "Main Page")
 }
 
+// "/jobs"
 func ListjobsHandler(w http.ResponseWriter, db *sql.DB, logger *slog.Logger) {
 	fmt.Fprintf(w, "Jobs %d:", database.GetJobsCount(db, logger))
 
@@ -26,7 +29,7 @@ func ListjobsHandler(w http.ResponseWriter, db *sql.DB, logger *slog.Logger) {
 		return
 	}
 
-	fmt.Fprintf(w, "\n Name\tURL\tRetry Limit\tNext Run")
+	fmt.Fprintf(w, "\n ID\tName\tURL\tRetry Limit\tNext Run")
 
 	// scan and show each job
 	for rows.Next() {
@@ -45,14 +48,15 @@ func ListjobsHandler(w http.ResponseWriter, db *sql.DB, logger *slog.Logger) {
 			&job.UpdatedAt)
 
 		if err != nil {
-			logger.Error("Error while getting rows from database:", slog.Any("err", err))
+			logger.Error("Error while getting row from database:", slog.Any("err", err))
 			break
 		}
 
-		fmt.Fprintf(w, "\n %s\t%s\t%d\t%s", job.Name, job.URL, job.RetryLimit, job.NextRun)
+		fmt.Fprintf(w, "\n %s\t%s\t%s\t%d\t%s", job.ID, job.Name, job.URL, job.RetryLimit, job.NextRun)
 	}
 }
 
+// "/createjob"
 func CreateJobHandler(w http.ResponseWriter, db *sql.DB, logger *slog.Logger, r *http.Request) {
 	var request model.Job
 	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
@@ -70,4 +74,32 @@ func CreateJobHandler(w http.ResponseWriter, db *sql.DB, logger *slog.Logger, r 
 
 	logger.Info("Successfully created a job!")
 	w.Write([]byte("Successfully created a job!"))
+}
+
+// "/jobs/{id}"
+func GetJobHandler(w http.ResponseWriter, db *sql.DB, logger *slog.Logger, r *http.Request) {
+	id := chi.URLParam(r, "id")
+
+	var job model.Job
+
+	err := database.GetJob(db, id).Scan(
+		&job.ID,
+		&job.Name,
+		&job.URL,
+		&job.Method,
+		&job.Cron,
+		&job.Status,
+		&job.RetryLimit,
+		&job.Timeout,
+		&job.NextRun,
+		&job.CreatedAt,
+		&job.UpdatedAt)
+
+	if err != nil {
+		logger.Error("Failed to get job from database.", slog.Any("err", err))
+		http.Error(w, "Internal server error. We can not find job with this id. ", http.StatusInternalServerError)
+		return
+	}
+
+	fmt.Fprintf(w, "\n %s\t%s\t%d\t%s", job.Name, job.URL, job.RetryLimit, job.NextRun)
 }

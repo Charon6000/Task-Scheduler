@@ -1,0 +1,11 @@
+POST http://localhost:8080/createjobrun
+Content-Type: application/json
+
+{
+  "job_id": "b536aa33-7f6d-40fc-a227-20d95b5f57ff",
+  "status": "GET",
+  "started_at": "2025-01-03T18:00:00Z",
+  "finished_at": "2026-01-03T18:00:00Z",
+  "error": "",
+  "duration_ms": 60
+}

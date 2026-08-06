@@ -185,3 +185,58 @@ func DeleteJobHandler(w http.ResponseWriter, db *sql.DB, logger *slog.Logger, r 
 	logger.Info(fmt.Sprintf("Successfully deleted job: %s", id))
 	w.WriteHeader(http.StatusNoContent)
 }
+
+// post "/createjobrun"
+func CreateJobRunHandler(w http.ResponseWriter, db *sql.DB, logger *slog.Logger, r *http.Request) {
+	var request model.JobRun
+	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+		http.Error(w, "Invalid JSON", http.StatusBadRequest)
+		logger.Error("Failed to decode json.", slog.Any("err", err))
+		return
+	}
+
+	err := database.CreateJobRun(db, &request)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		logger.Error("Failed to create a jobrun.", slog.String("err", err.Error()))
+		return
+	}
+
+	w.WriteHeader(http.StatusCreated)
+}
+
+// get "/job_runs"
+func ListJobRunsHandler(w http.ResponseWriter, db *sql.DB, logger *slog.Logger) {
+	fmt.Fprintf(w, "Jobruns %d:", database.GetJobsCount(db, logger))
+
+	// get list of the jobs
+	rows, err := database.ListJobRuns(db)
+	if err != nil {
+		logger.Error("Failed to get jobruns from database.", slog.Any("err", err))
+		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		return
+	}
+
+	fmt.Fprintf(w, "\n ID\tJob ID\tStatus\tStarted at\tFinished at\tError\tDuration ms")
+
+	// scan and show each job
+	for rows.Next() {
+		var jobrun model.JobRun
+		err := rows.Scan(
+			&jobrun.ID,
+			&jobrun.Job_id,
+			&jobrun.Status,
+			&jobrun.StartedAt,
+			&jobrun.FinishedAt,
+			&jobrun.Error,
+			&jobrun.DurationMS,
+		)
+
+		if err != nil {
+			logger.Error("Error while getting row from database:", slog.Any("err", err))
+			break
+		}
+
+		fmt.Fprintf(w, "\n %s\t%s\t%s\t%d\t%s", jobrun.ID, jobrun.Job_id, jobrun.Status, jobrun.StartedAt, jobrun.Error)
+	}
+}

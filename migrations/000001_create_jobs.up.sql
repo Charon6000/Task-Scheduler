@@ -13,7 +13,7 @@ CREATE TABLE jobs (
 );
 
 CREATE TABLE job_runs (
-    id UUID PRIMARY KEY,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     job_id UUID NOT NULL REFERENCES jobs(id),
     status TEXT NOT NULL,
     started_at TIMESTAMP NOT NULL,

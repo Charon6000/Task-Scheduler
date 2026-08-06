@@ -83,6 +83,18 @@ func GetJobsCount(db *sql.DB, logger *slog.Logger) int {
 	return count
 }
 
+// getting how many job runs
+func GetJobRunsCount(db *sql.DB, logger *slog.Logger) int {
+	var count int
+	err := db.QueryRow("SELECT count(*) FROM job_runs").Scan(&count)
+	if err != nil {
+		logger.Error("Failed to count jobs.", slog.Any("err", err))
+		return 0
+	}
+	logger.Info("Jobruns:", slog.Any("count", count))
+	return count
+}
+
 // getting the job that should be done right now
 func GetDueJobs(db *sql.DB) (*sql.Rows, error) {
 	query := `
@@ -154,10 +166,41 @@ func UpdateNextJobRun() {
 	// pass
 }
 
-func CreateJobRun() {
-	// pass
+// creating a job_run by post method
+func CreateJobRun(
+	db *sql.DB,
+	jobrun *model.JobRun) error {
+
+	query := `
+		INSERT INTO job_runs (
+			job_id,
+			status,
+			started_at,
+			finished_at,
+			error,
+			duration_ms
+		)
+		VALUES ($1,$2,$3,$4,$5,$6)
+		RETURNING id;
+		`
+
+	return db.QueryRow(
+		query,
+		jobrun.Job_id,
+		jobrun.Status,
+		jobrun.StartedAt,
+		jobrun.FinishedAt,
+		jobrun.Error,
+		jobrun.DurationMS,
+	).Scan(&jobrun.ID)
 }
 
-func ListJobRuns() {
-	// pass
+// listing all jobruns from database
+func ListJobRuns(db *sql.DB) (*sql.Rows, error) {
+	query := `
+	SELECT 
+	id, job_id, status, started_at, finished_at, error, duration_ms
+	FROM job_runs;
+	`
+	return db.Query(query)
 }

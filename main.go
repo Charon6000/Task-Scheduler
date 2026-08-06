@@ -76,6 +76,11 @@ func main() {
 		handler.ListjobsHandler(w, db, logger)
 	})
 
+	// Subside for jobruns listing developement
+	r.Get("/jobruns", func(w http.ResponseWriter, r *http.Request) {
+		handler.ListJobRunsHandler(w, db, logger)
+	})
+
 	// see job to run
 	r.Get("/duejobs", func(w http.ResponseWriter, r *http.Request) {
 		handler.GetDueJobsHandler(w, db, logger)
@@ -84,6 +89,11 @@ func main() {
 	// create a new job
 	r.Post("/createjob", func(w http.ResponseWriter, r *http.Request) {
 		handler.CreateJobHandler(w, db, logger, r)
+	})
+
+	// create a new jobrun
+	r.Post("/createjobrun", func(w http.ResponseWriter, r *http.Request) {
+		handler.CreateJobRunHandler(w, db, logger, r)
 	})
 
 	// ---------------------------------TEMPORARY_END------------------------------------------------

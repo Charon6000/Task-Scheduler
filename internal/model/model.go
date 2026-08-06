@@ -15,3 +15,13 @@ type Job struct {
 	CreatedAt  time.Time `json:"created_at"`
 	UpdatedAt  time.Time `json:"updated_at"`
 }
+
+type JobRun struct {
+	ID         string    `json:"id"`
+	Job_id     string    `json:"job_id"`
+	Status     string    `json:"status"`
+	StartedAt  time.Time `json:"started_at"`
+	FinishedAt time.Time `json:"finished_at"`
+	Error      string    `json:"error"`
+	DurationMS int       `json:"duration_ms"`
+}

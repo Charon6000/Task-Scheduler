@@ -5,6 +5,7 @@ import (
 	"log/slog"
 
 	"github.com/Charon6000/Task-Scheduler-API.git/internal/model"
+	"github.com/Charon6000/Task-Scheduler-API.git/internal/scheduler"
 )
 
 // creating a job by post method
@@ -162,10 +163,6 @@ func DeleteJob(db *sql.DB, id string) error {
 	return err
 }
 
-func UpdateNextJobRun() {
-	// pass
-}
-
 // creating a job_run by post method
 func CreateJobRun(
 	db *sql.DB,
@@ -203,4 +200,38 @@ func ListJobRuns(db *sql.DB) (*sql.Rows, error) {
 	FROM job_runs;
 	`
 	return db.Query(query)
+}
+
+// updating next_run for cyclical jobs
+func UpdateJobNextRun(db *sql.DB, job *model.Job) error {
+	nextRun, err := scheduler.CalcNextRun(job.ID, job.NextRun)
+
+	if err != nil {
+		return err
+	}
+
+	query := `
+	UPDATE jobs
+	SET
+		next_run = $1,
+		updated_at = NOW()
+	WHERE id = $2;
+	`
+
+	result, err := db.Exec(query, nextRun, job.ID)
+
+	if err != nil {
+		return err
+	}
+
+	rows, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+
+	if rows == 0 {
+		return sql.ErrNoRows
+	}
+
+	return nil
 }

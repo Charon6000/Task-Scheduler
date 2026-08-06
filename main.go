@@ -69,6 +69,16 @@ func main() {
 		handler.DeleteJobHandler(w, db, logger, r)
 	})
 
+	// create a new job
+	r.Post("/createjob", func(w http.ResponseWriter, r *http.Request) {
+		handler.CreateJobHandler(w, db, logger, r)
+	})
+
+	// create a new jobrun
+	r.Post("/createjobrun", func(w http.ResponseWriter, r *http.Request) {
+		handler.CreateJobRunHandler(w, db, logger, r)
+	})
+
 	// ---------------------------------TEMPORARY_START------------------------------------------------
 
 	// Subside for jobs listing developement
@@ -84,16 +94,6 @@ func main() {
 	// see job to run
 	r.Get("/duejobs", func(w http.ResponseWriter, r *http.Request) {
 		handler.GetDueJobsHandler(w, db, logger)
-	})
-
-	// create a new job
-	r.Post("/createjob", func(w http.ResponseWriter, r *http.Request) {
-		handler.CreateJobHandler(w, db, logger, r)
-	})
-
-	// create a new jobrun
-	r.Post("/createjobrun", func(w http.ResponseWriter, r *http.Request) {
-		handler.CreateJobRunHandler(w, db, logger, r)
 	})
 
 	// ---------------------------------TEMPORARY_END------------------------------------------------

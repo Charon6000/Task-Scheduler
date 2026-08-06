@@ -169,6 +169,7 @@ func UpdateJobHandler(w http.ResponseWriter, db *sql.DB, logger *slog.Logger, r 
 
 	logger.Info("Successfully updated a job!")
 	fmt.Fprintf(w, "Successfully updated a job!")
+	w.WriteHeader(http.StatusOK)
 }
 
 // delete "/jobs/{id}"
@@ -205,9 +206,9 @@ func CreateJobRunHandler(w http.ResponseWriter, db *sql.DB, logger *slog.Logger,
 	w.WriteHeader(http.StatusCreated)
 }
 
-// get "/job_runs"
+// get "/jobruns"
 func ListJobRunsHandler(w http.ResponseWriter, db *sql.DB, logger *slog.Logger) {
-	fmt.Fprintf(w, "Jobruns %d:", database.GetJobsCount(db, logger))
+	fmt.Fprintf(w, "Jobruns %d:", database.GetJobRunsCount(db, logger))
 
 	// get list of the jobs
 	rows, err := database.ListJobRuns(db)
@@ -217,7 +218,7 @@ func ListJobRunsHandler(w http.ResponseWriter, db *sql.DB, logger *slog.Logger) 
 		return
 	}
 
-	fmt.Fprintf(w, "\n ID\tJob ID\tStatus\tStarted at\tFinished at\tError\tDuration ms")
+	fmt.Fprintf(w, "\n ID\tJob ID\tStatus\tStarted at\tError")
 
 	// scan and show each job
 	for rows.Next() {
@@ -237,6 +238,6 @@ func ListJobRunsHandler(w http.ResponseWriter, db *sql.DB, logger *slog.Logger) 
 			break
 		}
 
-		fmt.Fprintf(w, "\n %s\t%s\t%s\t%d\t%s", jobrun.ID, jobrun.Job_id, jobrun.Status, jobrun.StartedAt, jobrun.Error)
+		fmt.Fprintf(w, "\n %s\t%s\t%s\t%s\t%s", jobrun.ID, jobrun.Job_id, jobrun.Status, jobrun.StartedAt, jobrun.Error)
 	}
 }

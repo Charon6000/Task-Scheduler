@@ -3,7 +3,7 @@ CREATE TABLE jobs (
     name TEXT NOT NULL,
     url TEXT NOT NULL,
     method TEXT NOT NULL,
-    cron TEXT NOT NULL,
+    cron TEXT NULL,
     status TEXT NOT NULL,
     retry_limit INT NOT NULL,
     timeout INT NOT NULL,

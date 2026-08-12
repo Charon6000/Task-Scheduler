@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -16,6 +15,7 @@ import (
 
 	"net/http"
 
+	"github.com/Charon6000/Task-Scheduler-API.git/internal/database"
 	"github.com/Charon6000/Task-Scheduler-API.git/internal/handler"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/httplog/v3"
@@ -33,14 +33,14 @@ func main() {
 	)
 
 	// Connects to postgres database
-	connStr := os.Getenv("DATABASE_URL")
-	db, err := sql.Open("pgx", connStr)
+	db, err := database.NetPostgres()
 	if err != nil {
 		logger.Error("Failed to connect to database", slog.Any("error", err))
 		os.Exit(1)
-	} else {
-		logger.Info("Connected to database", slog.Any("db", db))
 	}
+
+	defer db.Close()
+	logger.Info("Connected to database")
 
 	// Creates server router with "chi"
 	r := chi.NewRouter()

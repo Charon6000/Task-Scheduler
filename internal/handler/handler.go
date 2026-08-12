@@ -8,8 +8,8 @@ import (
 	"log/slog"
 	"net/http"
 
-	"github.com/Charon6000/Task-Scheduler-API.git/internal/database"
 	"github.com/Charon6000/Task-Scheduler-API.git/internal/model"
+	"github.com/Charon6000/Task-Scheduler-API.git/internal/repository"
 	"github.com/go-chi/chi/v5"
 )
 
@@ -20,12 +20,12 @@ func IndexHandler(w http.ResponseWriter) {
 
 // get "/jobs"
 func ListjobsHandler(w http.ResponseWriter, db *sql.DB, logger *slog.Logger) {
-	fmt.Fprintf(w, "Jobs %d:", database.GetJobsCount(db, logger))
+	fmt.Fprintf(w, "Jobs %d:", repository.GetJobsCount(db, logger))
 
 	// get list of the jobs
-	rows, err := database.ListJobs(db)
+	rows, err := repository.ListJobs(db)
 	if err != nil {
-		logger.Error("Failed to get jobs from database.", slog.Any("err", err))
+		logger.Error("Failed to get jobs from repository.", slog.Any("err", err))
 		http.Error(w, "Internal server error", http.StatusInternalServerError)
 		return
 	}
@@ -49,7 +49,7 @@ func ListjobsHandler(w http.ResponseWriter, db *sql.DB, logger *slog.Logger) {
 			&job.UpdatedAt)
 
 		if err != nil {
-			logger.Error("Error while getting row from database:", slog.Any("err", err))
+			logger.Error("Error while getting row from repository:", slog.Any("err", err))
 			break
 		}
 
@@ -66,7 +66,7 @@ func CreateJobHandler(w http.ResponseWriter, db *sql.DB, logger *slog.Logger, r 
 		return
 	}
 
-	err := database.CreateJob(db, &request)
+	err := repository.CreateJob(db, &request)
 	if err != nil {
 		http.Error(w, "Internal server error.", http.StatusInternalServerError)
 		logger.Error("Failed to create a job.", slog.Any("err", err))
@@ -83,7 +83,7 @@ func GetJobHandler(w http.ResponseWriter, db *sql.DB, logger *slog.Logger, r *ht
 
 	var job model.Job
 
-	err := database.GetJob(db, id).Scan(
+	err := repository.GetJob(db, id).Scan(
 		&job.ID,
 		&job.Name,
 		&job.URL,
@@ -97,7 +97,7 @@ func GetJobHandler(w http.ResponseWriter, db *sql.DB, logger *slog.Logger, r *ht
 		&job.UpdatedAt)
 
 	if err != nil {
-		logger.Error("Failed to get job from database.", slog.Any("err", err))
+		logger.Error("Failed to get job from repository.", slog.Any("err", err))
 		http.Error(w, "Internal server error. We can not find job with this id. ", http.StatusInternalServerError)
 		return
 	}
@@ -110,9 +110,9 @@ func GetDueJobsHandler(w http.ResponseWriter, db *sql.DB, logger *slog.Logger) {
 	fmt.Fprintf(w, "Jobs to run: ")
 
 	// get list of the jobs
-	rows, err := database.GetDueJobs(db)
+	rows, err := repository.GetDueJobs(db)
 	if err != nil {
-		logger.Error("Failed to get jobs from database.", slog.Any("err", err))
+		logger.Error("Failed to get jobs from repository.", slog.Any("err", err))
 		http.Error(w, "Internal server error", http.StatusInternalServerError)
 		return
 	}
@@ -136,7 +136,7 @@ func GetDueJobsHandler(w http.ResponseWriter, db *sql.DB, logger *slog.Logger) {
 			&job.UpdatedAt)
 
 		if err != nil {
-			logger.Error("Error while getting row from database:", slog.Any("err", err))
+			logger.Error("Error while getting row from repository:", slog.Any("err", err))
 			break
 		}
 
@@ -156,7 +156,7 @@ func UpdateJobHandler(w http.ResponseWriter, db *sql.DB, logger *slog.Logger, r 
 		return
 	}
 
-	err := database.UpdateJob(db, &request)
+	err := repository.UpdateJob(db, &request)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			http.Error(w, "Job not found", http.StatusNotFound)
@@ -175,7 +175,7 @@ func UpdateJobHandler(w http.ResponseWriter, db *sql.DB, logger *slog.Logger, r 
 // delete "/jobs/{id}"
 func DeleteJobHandler(w http.ResponseWriter, db *sql.DB, logger *slog.Logger, r *http.Request) {
 	id := chi.URLParam(r, "id")
-	err := database.DeleteJob(db, id)
+	err := repository.DeleteJob(db, id)
 
 	if err != nil {
 		http.Error(w, "Internal server error.", http.StatusInternalServerError)
@@ -196,7 +196,7 @@ func CreateJobRunHandler(w http.ResponseWriter, db *sql.DB, logger *slog.Logger,
 		return
 	}
 
-	err := database.CreateJobRun(db, &request)
+	err := repository.CreateJobRun(db, &request)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		logger.Error("Failed to create a jobrun.", slog.String("err", err.Error()))
@@ -208,12 +208,12 @@ func CreateJobRunHandler(w http.ResponseWriter, db *sql.DB, logger *slog.Logger,
 
 // get "/jobruns"
 func ListJobRunsHandler(w http.ResponseWriter, db *sql.DB, logger *slog.Logger) {
-	fmt.Fprintf(w, "Jobruns %d:", database.GetJobRunsCount(db, logger))
+	fmt.Fprintf(w, "Jobruns %d:", repository.GetJobRunsCount(db, logger))
 
 	// get list of the jobs
-	rows, err := database.ListJobRuns(db)
+	rows, err := repository.ListJobRuns(db)
 	if err != nil {
-		logger.Error("Failed to get jobruns from database.", slog.Any("err", err))
+		logger.Error("Failed to get jobruns from repository.", slog.Any("err", err))
 		http.Error(w, "Internal server error", http.StatusInternalServerError)
 		return
 	}
@@ -234,7 +234,7 @@ func ListJobRunsHandler(w http.ResponseWriter, db *sql.DB, logger *slog.Logger) 
 		)
 
 		if err != nil {
-			logger.Error("Error while getting row from database:", slog.Any("err", err))
+			logger.Error("Error while getting row from repository:", slog.Any("err", err))
 			break
 		}
 

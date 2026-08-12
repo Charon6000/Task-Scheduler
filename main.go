@@ -19,6 +19,7 @@ import (
 	"github.com/Charon6000/Task-Scheduler-API.git/internal/handler"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/httplog/v3"
+	"github.com/joho/godotenv"
 )
 
 func main() {
@@ -97,6 +98,11 @@ func main() {
 	})
 
 	// ---------------------------------TEMPORARY_END------------------------------------------------
+
+	// loading local environments
+	if err := godotenv.Load(); err != nil {
+		logger.Warn("Coudn't find the .env file. From this moment the deafult settings will be used.")
+	}
 
 	// Get listening port from environment variables
 	port := os.Getenv("PORT")

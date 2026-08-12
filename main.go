@@ -32,6 +32,11 @@ func main() {
 		slog.String("app", "task-scheduler"),
 	)
 
+	// loading local environments
+	if err := godotenv.Load(); err != nil {
+		logger.Warn("Coudn't find the .env file. From this moment the deafult settings will be used.")
+	}
+
 	// Connects to postgres database
 	db, err := database.NetPostgres()
 	if err != nil {
@@ -98,11 +103,6 @@ func main() {
 	})
 
 	// ---------------------------------TEMPORARY_END------------------------------------------------
-
-	// loading local environments
-	if err := godotenv.Load(); err != nil {
-		logger.Warn("Coudn't find the .env file. From this moment the deafult settings will be used.")
-	}
 
 	// Get listening port from environment variables
 	port := os.Getenv("PORT")

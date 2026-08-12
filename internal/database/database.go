@@ -4,6 +4,8 @@ import (
 	"database/sql"
 	"errors"
 	"os"
+
+	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
 func NetPostgres() (*sql.DB, error) {

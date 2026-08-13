@@ -17,8 +17,8 @@ func TestCreateJob(t *testing.T) {
 		t.Fatalf("Failed to load .env file: %v", err)
 	}
 
-	// connecting to database
-	db, err := database.NetPostgres()
+	// connecting to test database
+	db, err := database.NetTestPostgres()
 	if err != nil {
 		t.Fatalf("database connection error: %v", err)
 	}

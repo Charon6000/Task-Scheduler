@@ -20,7 +20,13 @@ func IndexHandler(w http.ResponseWriter) {
 
 // get "/jobs"
 func ListjobsHandler(w http.ResponseWriter, db *sql.DB, logger *slog.Logger) {
-	fmt.Fprintf(w, "Jobs %d:", repository.GetJobsCount(db, logger))
+	count, err := repository.GetJobsCount(db)
+	if err != nil {
+		logger.Error("Failed to count jobs.", slog.Any("err", err))
+		return
+	}
+	logger.Info("Jobs:", slog.Any("count", count))
+	fmt.Fprintf(w, "Jobs %d:", count)
 
 	// get list of the jobs
 	rows, err := repository.ListJobs(db)

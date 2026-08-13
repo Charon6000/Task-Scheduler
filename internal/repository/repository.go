@@ -73,15 +73,10 @@ func GetJob(db *sql.DB, id string) *sql.Row {
 }
 
 // getting how many jobs is in database
-func GetJobsCount(db *sql.DB, logger *slog.Logger) int {
+func GetJobsCount(db *sql.DB) (int, error) {
 	var count int
 	err := db.QueryRow("SELECT count(*) FROM jobs").Scan(&count)
-	if err != nil {
-		logger.Error("Failed to count jobs.", slog.Any("err", err))
-		return 0
-	}
-	logger.Info("Jobs:", slog.Any("count", count))
-	return count
+	return count, err
 }
 
 // getting how many job runs
@@ -160,6 +155,18 @@ func DeleteJob(db *sql.DB, id string) error {
 	WHERE id = $1
 	`
 	_, err := db.Exec(query, id)
+	return err
+}
+
+// deleting every job from database
+func ClearJobs(db *sql.DB) error {
+	query := `
+	DELETE 
+	FROM job_runs;
+	DELETE 
+	FROM jobs;
+	`
+	_, err := db.Exec(query)
 	return err
 }
 

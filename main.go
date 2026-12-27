@@ -33,8 +33,8 @@ func main() {
 	)
 
 	// loading local environments
-	if err := godotenv.Load("../../.env"); err != nil {
-		logger.Println("No .env file found, using environment variables")
+	if err := godotenv.Load(); err != nil {
+		logger.Warn("Coudn't find the .env file. From this moment the deafult settings will be used.")
 	}
 
 	// Connects to postgres database

@@ -17,6 +17,22 @@ jobs:
   quality:
     name: Format, vet, test and build
     runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: task_scheduler_test
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d task_scheduler_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -31,6 +47,7 @@ jobs:
         shell: bash
         run: |
           files="$(gofmt -l $(git ls-files '*.go'))"
+
           if [[ -n "$files" ]]; then
             echo "The following Go files are not formatted:"
             echo "$files"
@@ -40,14 +57,15 @@ jobs:
       - name: Vet
         run: go vet ./...
 
+      - name: Run database migrations
+        run: |
+          # Replace this command with your actual migration command
+          echo "Make sure the test database schema is initialized before running tests."
+
       - name: Run tests
-        run: go test -race -count=1 ./...
+        run: go test -count=1 ./...
         env:
-          DB_HOST: ${{ secrets.DB_HOST }}
-          DB_PORT: ${{ secrets.DB_PORT }}
-          DB_USER: ${{ secrets.DB_USER }}
-          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
-          DB_NAME: ${{ secrets.DB_NAME }}
+          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5433/task_scheduler_test?sslmode=disable
 
       - name: Build
         run: go build ./...

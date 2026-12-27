@@ -2,7 +2,7 @@ POST http://localhost:8080/createjob
 Content-Type: application/json
 
 {
-  "name": "Test4",
+  "name": "Test5",
   "url": "https://google.com",
   "method": "GET",
   "cron": "*/1 * * * *",

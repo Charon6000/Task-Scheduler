@@ -14,7 +14,7 @@ func TestCreateJob(t *testing.T) {
 	// loading envioronment variables
 	err := godotenv.Load("../../.env")
 	if err != nil {
-		t.Fatalf("Failed to load .env file: %v", err)
+		t.Log("No .env file found, using environment variables")
 	}
 
 	// connecting to test database
@@ -82,7 +82,7 @@ func TestListJob(t *testing.T) {
 	// loading envioronment variables
 	err := godotenv.Load("../../.env")
 	if err != nil {
-		t.Fatalf("Failed to load .env file: %v", err)
+		t.Log("No .env file found, using environment variables")
 	}
 
 	// connecting to test database
@@ -186,7 +186,7 @@ func TestDeleteJob(t *testing.T) {
 	// loading envioronment variables
 	err := godotenv.Load("../../.env")
 	if err != nil {
-		t.Fatalf("Failed to load .env file: %v", err)
+		t.Log("No .env file found, using environment variables")
 	}
 
 	// connecting to test database
@@ -245,7 +245,7 @@ func TestGetJobsCount(t *testing.T) {
 	// loading envioronment variables
 	err := godotenv.Load("../../.env")
 	if err != nil {
-		t.Fatalf("Failed to load .env file: %v", err)
+		t.Log("No .env file found, using environment variables")
 	}
 
 	// connecting to test database

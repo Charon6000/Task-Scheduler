@@ -17,6 +17,28 @@ jobs:
   quality:
     name: Format, vet, test and build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    # The repository and pipeline tests are integration tests: they run against
+    # a real PostgreSQL, the same major version as docker-compose.yaml.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: task_scheduler_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/task_scheduler_test?sslmode=disable
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -40,8 +62,16 @@ jobs:
       - name: Vet
         run: go vet ./...
 
+      - name: Apply database migrations
+        shell: bash
+        run: |
+          for file in $(ls migrations/*.up.sql | sort); do
+            echo "Applying $file"
+            psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f "$file"
+          done
+
       - name: Test
-        run: go test -race -count=1 ./...
+        run: go test -race -count=1 -cover ./...
 
       - name: Build
         run: go build ./...

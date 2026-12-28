@@ -13,6 +13,9 @@
 *.test
 *.out
 
+# Logs
+*.log
+
 # Coverage
 coverage.out
 coverage.html

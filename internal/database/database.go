@@ -33,9 +33,12 @@ func NetTestPostgres() (*sql.DB, error) {
 		return nil, errors.New("No TEST_DATABASE_URL variable in environment.")
 	}
 	db, err := sql.Open("pgx", connStr)
+	if err != nil {
+		return nil, err
+	}
 	if err := db.Ping(); err != nil {
 		db.Close()
 		return nil, err
 	}
-	return db, err
+	return db, nil
 }

@@ -1,8 +1,15 @@
-include .env
+# .env is optional so that targets such as `make test` work without it
+-include .env
 export
+
+.PHONY: run test docker-build docker-up docker-down migrate-up migrate-down migrate-create
 
 run:
 	go run .
+
+# Tests that need a database are skipped when TEST_DATABASE_URL is not set
+test:
+	go test -race -count=1 ./...
 
 docker-build:
 	docker compose up --build

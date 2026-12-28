@@ -14,6 +14,9 @@ var cronParser = cron.NewParser(
 		cron.Dow,
 )
 
+// CalcNextRun returns the first moment strictly after from that matches the
+// five field cron expression jobCron (minute, hour, day of month, month, day of
+// week). The expression is evaluated in the location of from.
 func CalcNextRun(jobCron string, nextRun time.Time) (time.Time, error) {
 	schedule, err := cronParser.Parse(jobCron)
 	if err != nil {

@@ -15,12 +15,21 @@ import (
 
 	"net/http"
 
+	"github.com/Charon6000/Task-Scheduler-API.git/internal/config"
 	"github.com/Charon6000/Task-Scheduler-API.git/internal/database"
 	"github.com/Charon6000/Task-Scheduler-API.git/internal/handler"
+	"github.com/Charon6000/Task-Scheduler-API.git/internal/model"
+	"github.com/Charon6000/Task-Scheduler-API.git/internal/repository"
+	"github.com/Charon6000/Task-Scheduler-API.git/internal/scheduler"
+	"github.com/Charon6000/Task-Scheduler-API.git/internal/worker"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/httplog/v3"
 	"github.com/joho/godotenv"
 )
+
+// shutdownTimeout is the time given to the workers and the HTTP server to
+// finish after SIGINT/SIGTERM.
+const shutdownTimeout = 30 * time.Second
 
 func main() {
 
@@ -35,6 +44,13 @@ func main() {
 	// loading local environments
 	if err := godotenv.Load(); err != nil {
 		logger.Warn("Coudn't find the .env file. From this moment the deafult settings will be used.")
+	}
+
+	// reads PORT, WORKER_COUNT, QUEUE_SIZE and POLL_INTERVAL
+	cfg, err := config.Load()
+	if err != nil {
+		logger.Error("Invalid configuration", slog.Any("error", err))
+		os.Exit(1)
 	}
 
 	// Connects to postgres database
@@ -104,13 +120,7 @@ func main() {
 
 	// ---------------------------------TEMPORARY_END------------------------------------------------
 
-	// Get listening port from environment variables
-	port := os.Getenv("PORT")
-	if port == "" {
-		logger.Warn("PORT environment variable haven't been found. Used port 8080 instead.")
-		port = "8080"
-	}
-	addr := ":" + port
+	addr := ":" + cfg.Port
 
 	// Creating server
 	server := &http.Server{
@@ -126,11 +136,50 @@ func main() {
 	)
 	defer stop()
 
+	// Scheduler -> jobsChan -> worker pool -> HTTP executor -> database
+	store := repository.NewStore(db)
+	jobsChan := make(chan model.Job, cfg.QueueSize)
+
+	pool, err := worker.NewPool(worker.Config{
+		Workers:  cfg.WorkerCount,
+		Executor: worker.NewHTTPExecutor(),
+		Store:    store,
+		NextRun:  scheduler.CalcNextRun,
+		Logger:   logger,
+	})
+	if err != nil {
+		logger.Error("Failed to create worker pool", slog.Any("error", err))
+		os.Exit(1)
+	}
+
+	// The workers have a context of their own. It is cancelled only when the
+	// graceful shutdown takes too long, to abort jobs that are still running.
+	poolCtx, abortWorkers := context.WithCancel(context.Background())
+	defer abortWorkers()
+	pool.Start(poolCtx, jobsChan)
+
+	// The scheduler stops when ctx is cancelled (ctrl + c) and then closes
+	// jobsChan, which tells the workers to finish the queue and exit.
+	schedulerDone := make(chan struct{})
+	go func() {
+		defer close(schedulerDone)
+		scheduler.Run(ctx, store, jobsChan, scheduler.Config{
+			Interval: cfg.PollInterval,
+			Logger:   logger,
+		})
+	}()
+	logger.Info("Scheduler started",
+		slog.Int("workers", cfg.WorkerCount),
+		slog.Int("queue_size", cfg.QueueSize),
+		slog.Duration("poll_interval", cfg.PollInterval),
+	)
+
 	// Listen on gotten port in goroutine
 	go func() {
-		logger.Info(fmt.Sprintf("Listening on port %s", port))
+		logger.Info(fmt.Sprintf("Listening on port %s", cfg.Port))
 		if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			logger.Error("Failed to start server", slog.Any("error", err))
+			stop() // nothing to wait for, shut everything down
 		}
 	}()
 
@@ -139,19 +188,38 @@ func main() {
 
 	logger.Info("Shuting down the program...")
 
-	// 30 secs for shutdown
+	// 30 secs for the whole shutdown
 	shutdownCtx, cancel := context.WithTimeout(
 		context.Background(),
-		30*time.Second,
+		shutdownTimeout,
 	)
 	defer cancel()
 
+	// 1. the scheduler has seen the cancelled context, wait until it is gone
+	<-schedulerDone
+	logger.Info("Scheduler stopped")
+
+	// 2. let the workers finish the queued and running jobs
+	poolDone := make(chan struct{})
+	go func() {
+		pool.Wait()
+		close(poolDone)
+	}()
+	select {
+	case <-poolDone:
+		logger.Info("Workers finished")
+	case <-shutdownCtx.Done():
+		logger.Warn("Workers did not finish in time, aborting running jobs")
+		abortWorkers()
+		<-poolDone
+	}
+
+	// 3. stop accepting HTTP requests
 	if err := server.Shutdown(shutdownCtx); err != nil {
 		logger.Error("Failed to shutdown server", slog.Any("error", err))
 	} else {
 		logger.Info("Server stopped")
 	}
 
-	defer db.Close()
-
+	// 4. the database is closed by the deferred db.Close() above
 }

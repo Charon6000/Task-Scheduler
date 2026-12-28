@@ -211,7 +211,7 @@ func ListJobRuns(db *sql.DB) (*sql.Rows, error) {
 
 // updating next_run for cyclical jobs
 func UpdateJobNextRun(db *sql.DB, job *model.Job) error {
-	nextRun, err := scheduler.CalcNextRun(job.ID, job.NextRun)
+	nextRun, err := scheduler.CalcNextRun(job.Cron, job.NextRun)
 
 	if err != nil {
 		return err

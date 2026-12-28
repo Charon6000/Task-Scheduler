@@ -17,21 +17,27 @@ jobs:
   quality:
     name: Format, vet, test and build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
+    # The repository and pipeline tests are integration tests: they run against
+    # a real PostgreSQL, the same major version as docker-compose.yaml.
     services:
       postgres:
-        image: postgres:16
+        image: postgres:17
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: task_scheduler_test
         ports:
-          - 5433:5432
+          - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U postgres -d task_scheduler_test"
-          --health-interval 10s
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
           --health-timeout 5s
-          --health-retries 5
+          --health-retries 10
+
+    env:
+      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/task_scheduler_test?sslmode=disable
 
     steps:
       - name: Checkout
@@ -47,7 +53,6 @@ jobs:
         shell: bash
         run: |
           files="$(gofmt -l $(git ls-files '*.go'))"
-
           if [[ -n "$files" ]]; then
             echo "The following Go files are not formatted:"
             echo "$files"
@@ -57,15 +62,16 @@ jobs:
       - name: Vet
         run: go vet ./...
 
-      - name: Run database migrations
+      - name: Apply database migrations
+        shell: bash
         run: |
-          # Replace this command with your actual migration command
-          echo "Make sure the test database schema is initialized before running tests."
+          for file in $(ls migrations/*.up.sql | sort); do
+            echo "Applying $file"
+            psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f "$file"
+          done
 
-      - name: Run tests
-        run: go test -count=1 ./...
-        env:
-          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5433/task_scheduler_test?sslmode=disable
+      - name: Test
+        run: go test -race -count=1 -cover ./...
 
       - name: Build
         run: go build ./...
